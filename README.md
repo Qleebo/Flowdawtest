@@ -6,6 +6,8 @@
 - Rules that cannot be met here, why, and stop: see CONTRACT_COMPLIANCE.md - WASAPI/ASIO, MMCSS, worst-case C++ timing, minidump, full AES17 THD+N/IMD/alias FFT, SRC stopband FFT, ML components (none, AI OFF). Those are UNVERIFIED, not relaxed.
 ## Build Windows
 Double-click build_windows.bat. Or: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
+## Windows CI
+`.github/workflows/windows-build.yml` (prepared 2026-12-16, pending GitHub App workflow permission to land): windows-latest MSVC Release build with static CRT, exe `--verify`, `--render` smoke with RIFF/WAVE check, Python contract/hostile/AES17 tests, `FlowDAW-windows-x64` artifact (exe + smoke.wav). Until that workflow lands and a run passes, the Windows exe remains UNVERIFIED.
 ## Build Python EXE (no C++ compiler)
 pip install pyinstaller; pyinstaller --onefile --name FlowDAW FlowDAW.py; dist/FlowDAW.exe --verify (Python version)
 The Python executable provides the documented `--verify` and `--render` commands as an offline reference build. It is not a real-time audio engine or proof of the C++ Windows build.
