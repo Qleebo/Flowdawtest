@@ -10,6 +10,6 @@ If a rule cannot be met, say which rule and why, and stop. Do NOT silently relax
 - Rule 3.16 SRC stopband 100 dB FFT: UNVERIFIED, needs FFT measurement. Taps sum 1.0 PASS, swept 997 Hz corr 0.9994 PASS, stopband FFT UNVERIFIED.
 - Rule 3.12 ADAA alias level: UNVERIFIED for full AES17 two-tone. Bounded PASS, alias FFT UNVERIFIED.
 - Tier 6 FDN reverb RT: UNVERIFIED, omitted from RT path in engine.h. Do NOT claim reverb VERIFIED.
-- QLEEBO 9 canonical mapping: PROVISIONAL, NOT canonical freeze. Do NOT claim frozen.
+- Params-9 mapping: isolated FlowDAW parameter set, provisional.
 - G12 RT alloc, G13 loopback: NOT PROVEN, see evidence.txt note.
 All other Contract 3.x formulas listed in tests/evidence.txt are PASS in Python sim with real output. That does NOT equal C++ Windows VERIFIED.

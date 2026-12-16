@@ -24,9 +24,9 @@ struct DCBlocker { double R=0.0; double x_prev=0.0; double y_prev=0.0; void init
 struct RBJBiquad { double b0=0,b1=0,b2=0,a1=0,a2=0; double x1=0,x2=0,y1=0,y2=0; bool stable=false;
   void init_lowpass(double fc,double Q,double sr){ fc=std::clamp(fc,1.0,0.49*sr); Q=std::clamp(Q,0.05,50.0); double w0=2*3.141592653589793*fc/sr; double alpha=std::sin(w0)/(2*Q); double cw=std::cos(w0); double a0=1+alpha; b0=(1-cw)/2/a0; b1=(1-cw)/a0; b2=(1-cw)/2/a0; a1=-2*cw/a0; a2=(1-alpha)/a0; stable=(std::fabs(a2)<1 && std::fabs(a1)<1+a2); }
   void init_highpass(double fc,double Q,double sr){ fc=std::clamp(fc,1.0,0.49*sr); Q=std::clamp(Q,0.05,50.0); double w0=2*3.141592653589793*fc/sr; double alpha=std::sin(w0)/(2*Q); double cw=std::cos(w0); double a0=1+alpha; b0=(1+cw)/2/a0; b1=-(1+cw)/a0; b2=(1+cw)/2/a0; a1=-2*cw/a0; a2=(1-alpha)/a0; stable=(std::fabs(a2)<1 && std::fabs(a1)<1+a2); }
-  double process(double x){ x=sanitize(x); double y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2; x2=x1; x1=x; y2=y1; y1=ftz(y); if(!std::isfinite(y)){ reset(); return 0.0; } if(std::fabs(y)>15.849) return 0.0; return sanitize(y); } void reset(){ x1=x2=y1=y2=0; } };
+  double process(double x){ x=sanitize(x); double y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2; if(!std::isfinite(y)||std::fabs(y)>15.849){ reset(); return 0.0; } x2=x1; x1=x; y2=y1; y1=ftz(y); return sanitize(y); } void reset(){ x1=x2=y1=y2=0; } };
 // 3.5 Smoothing: a=exp(-1/(tau*fs)), y+=(1-a)*(x-y). Source: Contract 3.5
-struct Smoother { double a=0; double y=0; void init(double tau,double sr){ a=std::exp(-1.0/(tau*sr)); } double process(double t){ y+=(1-a)*(t-y); return y; } };
+struct Smoother { double a=0; double y=0; void init(double tau,double sr){ a=std::exp(-1.0/(tau*sr)); } double process(double t){ if(!std::isfinite(t)) return std::isfinite(y)?y:0.0; t=sanitize(t); if(!std::isfinite(y)||std::fabs(y)>8.0) y=0; y+=(1-a)*(t-y); return y; } };
 // 3.6 Pan constant-power: gL=cos(theta), gR=sin(theta), theta=(p+1)*pi/4. Centre -3.01 dB/ch. Source: Contract 3.6
 inline void pan_gains(double p,double &gL,double &gR){ p=std::isfinite(p)?std::clamp(p,-1.0,1.0):0.0; double th=(p+1)*3.141592653589793/4; gL=std::cos(th); gR=std::sin(th); }
 // 3.8 Mid/Side: M=(L+R)/2, S=(L-R)/2, L=M+S, R=M-S. Roundtrip null <=-140 dBFS float64.

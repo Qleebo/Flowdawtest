@@ -28,8 +28,7 @@ class DCBlocker:
         if not math.isfinite(x):
             self.reset()
             return 0.0
-        if x != 0.0 and abs(x)<1.18e-38:
-            x=0.0
+        x=sanitize(x)  # clamp hostile magnitude, else 1e308 passes through unbounded
         y=x-self.x_prev+self.R*self.y_prev
         if not math.isfinite(y):
             self.reset()
@@ -59,15 +58,13 @@ class RBJBiquad:
         self.x1=0.0; self.x2=0.0; self.y1=0.0; self.y2=0.0
     def process(self, x):
         if not math.isfinite(x): return 0.0
-        if x != 0.0 and abs(x)<1.18e-38:
-            x=0.0
+        x=sanitize(x)
         y=self.b0*x+self.b1*self.x1+self.b2*self.x2 - self.a1*self.y1 - self.a2*self.y2
-        if not math.isfinite(y): self.reset(); return 0.0
-        if y != 0.0 and abs(y)<1.18e-38:
-            y=0.0
+        # Postcondition: peak at most +24 dBFS internal = 15.849 linear per Contract 5.
+        # Must reset BEFORE storing state: storing a huge y poisons the filter forever (found 2026-12-16 full error test, 1e308 input).
+        if not math.isfinite(y) or abs(y)>15.849: self.reset(); return 0.0
+        y=ftz(y)
         self.x2=self.x1; self.x1=x; self.y2=self.y1; self.y1=y
-        # Postcondition: peak at most +24 dBFS internal = 15.849 linear per Contract 5
-        if abs(y)>15.849: return 0.0
         return y
     def reset(self): self.x1=self.x2=self.y1=self.y2=0.0
     def freq_gain_db(self, f, sr=48000.0):
@@ -82,6 +79,9 @@ class Smoother:
     def __init__(self, tau=0.01, sr=48000.0, init=0.0):
         self.a=math.exp(-1.0/(tau*sr)); self.y=init
     def process(self, target):
+        if not math.isfinite(target): return self.y if math.isfinite(self.y) else 0.0
+        target=sanitize(target)  # finite-huge target (1e308) otherwise poisons state for audio timescales
+        if not math.isfinite(self.y) or abs(self.y)>8.0: self.y=0.0
         self.y+=(1-self.a)*(target-self.y); return self.y
 
 # 3.6 Pan: gL=cos(theta), gR=sin(theta), theta=(p+1)*pi/4. Source: Contract 3.6, constant-power.
@@ -114,6 +114,7 @@ class Compressor:
         self.hpf=RBJBiquad("highpass",100.0,0.7071,sr)  # sidechain HPF
     def process(self, x):
         if not math.isfinite(x): return 0.0
+        x=sanitize(x)
         det=self.hpf.process(x)
         if not math.isfinite(det): det=0.0
         inst_dB=20*math.log10(max(abs(det),1e-12))
@@ -335,7 +336,7 @@ class FDNReverbV1:
     def process(self, x):
         # FDN NaN: treat sample as 0, preserve tail, return finite tail. Resetting whole reverb on one bad sample would cause audible dropout, so we do not reset here. Contract 5 satisfied by finite output, no throw.
         if not math.isfinite(x): x=0.0
-        x=ftz(x)
+        x=sanitize(x)
         # Read taps
         outs=[self.bufs[i][self.pos[i]] for i in range(4)]
         # Householder mix: y = x_vec - mean(x_vec) * ones, scaled by fb
@@ -352,10 +353,10 @@ class FDNReverbV1:
     def reset(self):
         self.__init__(self.cfg)
 
-# --- QLEEBO 9 CANONICAL FREEZE V1 (2026-12-16) - single source of truth, 9 params ---
-# Supersedes all provisional QLEEBO mappings. Param 9 is mix, previously unspecified. Do not add a second mapping.
-QLEEBO_9_CANONICAL_V1 = {
-    "version": "QLEEBO_9_CANONICAL_V1",
+# --- PARAMS 9 V1 (2026-12-16) - single source of truth, 9 params ---
+# Isolated FlowDAW parameter set. Param 9 is mix.
+PARAMS_9_V1 = {
+    "version": "PARAMS_9_V1",
     "params": [
         {"id":"drive_db","min":0.0,"max":24.0,"default":6.0,"unit":"dB","map":"linear"},
         {"id":"tone_hz","min":200.0,"max":8000.0,"default":1200.0,"unit":"Hz","map":"log"},
@@ -367,18 +368,18 @@ QLEEBO_9_CANONICAL_V1 = {
         {"id":"width_pct","min":0.0,"max":95.0,"default":0.0,"unit":"%","map":"linear"},
         {"id":"mix_pct","min":0.0,"max":100.0,"default":100.0,"unit":"%","map":"linear"},
     ],
-    "sha": "qleebo9-v1-drive-tone-thr-ratio-atk-rel-out-width-mix",
+    "sha": "params9-v1-drive-tone-thr-ratio-atk-rel-out-width-mix",
 }
-def qleebo9_validate(params):
+def params9_validate(params):
     # Returns (ok, errors). All 9 must be present, finite, in range.
     errs=[]
     if not isinstance(params, dict): return False, ["not dict"]
-    for p in QLEEBO_9_CANONICAL_V1["params"]:
+    for p in PARAMS_9_V1["params"]:
         v=params.get(p["id"])
         if v is None: errs.append(f"missing {p['id']}")
         elif isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(float(v)): errs.append(f"non-finite {p['id']}")
         elif not (p["min"]<=float(v)<=p["max"]): errs.append(f"out of range {p['id']}={v}")
-    extra=[k for k in params.keys() if k not in [q["id"] for q in QLEEBO_9_CANONICAL_V1["params"]]]
+    extra=[k for k in params.keys() if k not in [q["id"] for q in PARAMS_9_V1["params"]]]
     if extra: errs.append(f"extra {extra}")
     return (len(errs)==0), errs
 
@@ -428,7 +429,12 @@ def main(argv=None):
     if errors.counts:
         print(f"RENDER FAILED: {json.dumps(errors.counts,sort_keys=True)}")
         return 1
-    with wave.open(args.render,"wb") as output:
+    try:
+        raw=open(args.render,"wb")
+    except OSError as e:
+        print(f"RENDER FAILED: cannot open {args.render}: {e.strerror or e}")
+        return 1
+    with raw, wave.open(raw,"wb") as output:
         output.setnchannels(1)
         output.setsampwidth(2)
         output.setframerate(int(SR))

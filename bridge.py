@@ -3,6 +3,7 @@
 # FORBIDDEN in bridge: __import__, eval, exec, compile, open, os.system, subprocess, input. This file contains none of those as code, only as denylist strings.
 import json as _json
 import math as _math
+import pathlib
 
 ALLOWED_KEYS = {"session_id","build","sr","block","device","graph","params","samples"}
 ALLOWED_PARAM_KEYS = {"drive_db","tone_hz","thr_db","ratio","attack_ms","release_ms","output_db","width_pct","mix_pct"}
