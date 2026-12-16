@@ -1,9 +1,9 @@
-# AES17 FFT measurements - Python sim with numpy/scipy, not C++ proof. Uses Hann window, coherent sampling where possible.
+# AES17-style FFT measurements - Python/numpy only, not C++ proof and not a scipy cross-check.
+# Symmetric Hann window; fundamental power = centre bin +-2; DC included in total (conservative).
 import math, sys
 import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import FlowDAW as F
 import numpy as np
-from scipy import signal as sp_signal
 
 def db(x): return 20*math.log10(max(abs(x),1e-12))
 def thdn(x, sr, f0, harmonics=10):
@@ -29,7 +29,7 @@ def test_aes17():
     x=np.array([math.sin(2*math.pi*997*i/sr) for i in range(N)])
     v=thdn(x, sr, 997)
     print(f"AES17 THD+N clean 997Hz sine: {v:.2f} dB expected < -80 dB (window-limited)")
-    if v>-80: print("  WARN window leakage, not DSP fail - coherent length not exact"); 
+    if v>-80: fails+=1; print("  FAIL clean THD+N above -80 dB")
     # 2. THD+N of ADAA tanh drive 6dB at 997Hz
     _s=F.ADAATanh(2.0); y=np.array([_s.process(float(vv)) for vv in x])
     v2=thdn(y, sr, 997)
@@ -47,13 +47,13 @@ def test_aes17():
     imd_1k=bin_at(1000); fund19=bin_at(19000); fund20=bin_at(20000)
     imd_db=20*math.log10(imd_1k/max(fund19,1e-12))
     print(f"AES17 CCIF IMD 19k+20k 1k product: {imd_db:.2f} dB rel to 19k - clean chain should be < -60 dB")
-    if imd_db>-40: print("  WARN high IMD - check LP phase, not necessarily fail for clean chain")
+    if imd_db>-60: fails+=1; print(f"  FAIL CCIF IMD {imd_db:.2f} > -60 dB")
     # 4. SMPTE 60Hz+7kHz 4:1
     x3=np.array([0.8*math.sin(2*math.pi*60*i/sr)+0.2*math.sin(2*math.pi*7000*i/sr) for i in range(N)])
     dc2=F.DCBlocker(20,48000); comp=F.Compressor(-18,4,6,10,100,48000)
     y3=np.array([comp.process(dc2.process(float(vv))) for vv in x3])
-    print(f"AES17 SMPTE 60+7k through comp: max {np.max(np.abs(y3)):.4f} finite {np.all(np.isfinite(y3))} - must be finite and bounded")
-    if not np.all(np.isfinite(y3)): fails+=1
+    print(f"AES17 SMPTE 60+7k through comp: max {np.max(np.abs(y3)):.4f} finite {np.all(np.isfinite(y3))} - must be finite and < 1.1")
+    if not np.all(np.isfinite(y3)) or np.max(np.abs(y3))>=1.1: fails+=1; print("  FAIL SMPTE unbounded")
     # 5. SRC stopband FFT
     taps=F.windowed_sinc_taps(256,0.125,100.0)
     # Impulse response FFT

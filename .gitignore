@@ -5,3 +5,11 @@ dist/
 *.exe
 *.wav
 *.pyc
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.tmp
+FlowDAW
+.pytest_cache/
