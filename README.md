@@ -14,6 +14,8 @@ Double-click build_windows.bat (add /nopause for automation). Or in a VS develop
 PowerShell: `pip install pyinstaller; pyinstaller --noconfirm FlowDAW.spec; .\dist\FlowDAW.exe --verify`
 The Python executable is an offline reference build, not a real-time audio engine or proof of the C++ Windows build. Note the Python and C++ exes share the name FlowDAW.exe; only the --verify output text differs.
 ## Run
+Double-click `FlowDAW.exe` (no arguments): runs `--verify`, renders `FlowDAW-demo.wav` beside the exe, shows results, waits for Enter.
+
 `.\FlowDAW.exe --help` / `.\FlowDAW.exe --verify` / `.\FlowDAW.exe --render out.wav --freq 997 --freq2 4013 --amp 0.73 --gain-db -0.25 --seconds 2`
 Ranges: freq [0,24000), amp [0,1], gain-db [-60,24], seconds (0,3600]. Render writes via temp file + rename; existing files are preserved on failure, clipped samples are reported.
 ## Files

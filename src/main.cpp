@@ -27,7 +27,7 @@ static void put_u32(std::ofstream& f, uint32_t v){
 static void put_u16(std::ofstream& f, uint16_t v){
   char b[2]={char(v&0xff),char((v>>8)&0xff)}; f.write(b,2);
 }
-int main(int argc,char** argv){
+static int app_main(int argc,char** argv){
   std::string mode; std::string out;
   double f1=997,f2=4013,amp=0.73,gain_db=-0.25,sec=2;
   bool seen_render=false,seen_verify=false,seen_help=false;
@@ -184,4 +184,32 @@ int main(int argc,char** argv){
            <<" Clipped="<<eng->clipped_samples<<" Gain ONCE "<<gain_db<<" dB "
            <<kMergeGate<<"\n";
   return 0;
+}
+
+// Double-click (no arguments): run verify, render a demo WAV beside the exe,
+// show the results and wait for Enter so the console does not flash closed.
+// Any argument keeps the exact CLI behaviour above.
+int main(int argc,char** argv){
+  if(argc>1) return app_main(argc,argv);
+  std::cout<<"FlowDAW EXE v2 - Tier 0..7\n"
+             "Running self-test (--verify), then rendering a demo WAV.\n\n";
+  char verify_arg[]="--verify";
+  char* verify_argv[]={argv[0],verify_arg,nullptr};
+  int rc=app_main(2,verify_argv);
+  std::error_code ec;
+  fs::path exe_dir=fs::absolute(fs::path(argv[0]),ec).parent_path();
+  if(ec||exe_dir.empty()) exe_dir=fs::current_path(ec);
+  fs::path demo=exe_dir/"FlowDAW-demo.wav";
+  std::string demo_str=demo.string();
+  std::cout<<"\nRendering demo: "<<demo_str<<"\n";
+  char render_arg[]="--render";
+  char* render_argv[]={argv[0],render_arg,demo_str.data(),nullptr};
+  int rc2=app_main(3,render_argv);
+  if(rc==0) rc=rc2;
+  std::cout<<"\n"<<(rc==0?"All good. Demo WAV is beside this exe: FlowDAW-demo.wav"
+                         :"Something failed - see messages above.")
+           <<"\nPress Enter to close...";
+  std::cout.flush();
+  std::cin.get();
+  return rc;
 }
