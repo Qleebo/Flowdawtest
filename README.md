@@ -6,6 +6,8 @@
 - SRC stopband (Python taps 256, cutoff 0.125): passband 0-0.10 ripple <0.001 dB, stopband 0.15-0.5 max -105.8 dB measured by numpy FFT, hard-gated in tests/test_aes17.py. THD+N/CCIF/SMPTE measured and hard-gated there. ADAA alias level: UNVERIFIED, no alias-product measurement exists. No scipy cross-check.
 - Python and C++ renders are NOT bit-identical (different dither RNGs and stage details); determinism holds within each implementation on one platform. Python reference allocates per sample and is not a real-time path.
 - Rules that cannot be met here, why, and stop: see CONTRACT_COMPLIANCE.md.
+## Web test page
+`docs/index.html` is a browser test surface: upload a WAV, run the Tier 0-7 chain (JS mirror of the engine formulas, Tier 6 no-op and Tier 7 hard ceiling labelled honestly), verify meter, download processed 16-bit TPDF WAV. Headless test: `node tests/test_web.mjs`. To publish: repo Settings -> Pages -> deploy from branch `main`, folder `/docs`; expected URL https://qleebo.github.io/Flowdawtest/ (Pages enable is a repo-owner setting).
 ## Build Windows
 Double-click build_windows.bat (add /nopause for automation). Or in a VS developer prompt: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` then `cmake --build build --config Release` (static CRT is set in CMakeLists.txt).
 ## Windows CI

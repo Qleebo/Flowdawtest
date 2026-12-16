@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowDAW Web Test — Tier 0–7</title>
+<meta name="description" content="Browser test surface for the FlowDAW Tier 0-7 chain. Upload a WAV, process, verify, download.">
+<style>
+:root{--bg:#0b1020;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--txt:#f4f7ff;--mut:#aab6d3;--acc:#57d7ff;--acc2:#b388ff;--ok:#3ddc97;--bad:#ff6b81}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:radial-gradient(900px 500px at 15% -10%,#274b8f 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#5b2a86 0,transparent 55%),var(--bg);min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(28px,5vw,44px);margin:8px 0 4px;letter-spacing:.5px}
+h1 .glow{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 18px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.filebtn{appearance:none;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06));color:var(--txt);padding:11px 18px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer}
+button:hover,.filebtn:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:linear-gradient(90deg,#1e88c7,#7c4dff);border-color:transparent}
+input[type=file]{display:none}
+label.ctl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+input[type=range]{width:170px;accent-color:var(--acc)}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.meter{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.meter b{display:block;font-size:20px;margin-top:2px}
+.meter span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#ffd166,var(--bad));transition:width .12s}
+progress{width:100%;height:14px;accent-color:var(--acc)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:13px;color:var(--mut)}
+.tiers div{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.tiers b{color:var(--txt)}
+#log{background:#05070f;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:#ffd166}
+.small{font-size:13px;color:var(--mut);line-height:1.55}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Flow<span class="glow">DAW</span> Web Test</h1>
+<p class="sub">Tier 0–7 chain in your browser, mirroring the FlowDAW engine formulas. Upload a WAV, process it, check the verify meter, download the result. Everything runs locally — no file leaves your device. Version <b>web-1</b>.</p>
+
+<section class="card" aria-label="Load and process">
+<div class="row">
+<label class="filebtn" for="file">Upload WAV</label>
+<input id="file" type="file" accept="audio/*,.wav">
+<button id="demo" type="button">Generate demo tone</button>
+<button id="process" class="primary" type="button" disabled>Process Tier 0–7</button>
+<button id="cancel" type="button" disabled>Cancel</button>
+</div>
+<p class="small" id="srcInfo">No audio loaded yet.</p>
+<div class="row" style="margin-top:10px">
+<label class="ctl">Export gain <span id="gainVal">-0.25 dB</span><input id="gain" type="range" min="-12" max="6" step="0.25" value="-0.25"></label>
+<label class="ctl">Saturation drive <span id="driveVal">1.25</span><input id="drive" type="range" min="0" max="4" step="0.05" value="1.25"></label>
+</div>
+<progress id="prog" value="0" max="1" hidden></progress>
+<div class="meters">
+<div class="meter"><span>Input peak</span><b id="mIn">—</b><div class="bar"><i id="bIn"></i></div></div>
+<div class="meter"><span>Output peak</span><b id="mOut">—</b><div class="bar"><i id="bOut"></i></div></div>
+<div class="meter"><span>Output RMS</span><b id="mRms">—</b></div>
+<div class="meter"><span>Clipped samples</span><b id="mClip">—</b></div>
+</div>
+<div class="row" style="margin-top:14px">
+<button id="playIn" type="button" disabled>Play original</button>
+<button id="playOut" type="button" disabled>Play processed</button>
+<button id="stop" type="button" disabled>Stop</button>
+<button id="download" type="button" disabled>Download processed WAV</button>
+</div>
+</section>
+
+<section class="card" aria-label="Verify">
+<div class="row"><button id="verify" class="primary" type="button">Run verify meter</button><b id="verifyResult">Not run yet</b></div>
+<p class="small">Checks the same formulas as the exe: DC blocker removes DC, RBJ biquad stable, ADAA1 finite and bounded, 997 Hz loudness vector −3.01 LKFS at 48 kHz (BS.1770 K-weighting, one channel), determinism (same input twice = identical output), silence in = silence out.</p>
+</section>
+
+<section class="card" aria-label="Chain">
+<h2 style="margin-top:0">The chain, honestly labelled</h2>
+<div class="tiers">
+<div><b>Tier 0</b> DC blocker, fc 20 Hz, R = 1 − 2πfc/fs</div>
+<div><b>Tier 1</b> Repair high-pass 30 Hz RBJ, Q 0.7071</div>
+<div><b>Tier 2</b> LR4 crossover 120 Hz, low + high summed (does not mono-ize bass)</div>
+<div><b>Tier 3</b> EQ cut: low-pass 8 kHz RBJ before nonlinearity</div>
+<div><b>Tier 4</b> ADAA1 tanh saturation, drive above, 0.5-sample declared latency</div>
+<div><b>Tier 5</b> Compressor −18 dB, 4:1, knee 6 dB, 10/100 ms, sidechain HP 100 Hz</div>
+<div><b>Tier 6</b> No-op in this build (labelled, not faked)</div>
+<div><b>Tier 7</b> Smoothed export gain + hard ceiling ±1.0 — <b>not</b> a true-peak limiter; clipped samples counted</div>
+</div>
+<p class="small">Stereo files: each channel runs its own identical chain state. Download is 16-bit WAV with seeded TPDF dither applied once, last. Browser decode may resample to your device rate; the chain runs at the decoded rate. This page is a test surface, not proof of the Windows exe.</p>
+</section>
+
+<section class="card" aria-label="Error log">
+<h2 style="margin-top:0">Error log</h2>
+<div id="log" role="log" aria-live="polite"></div>
+</section>
+<p class="small">Source: <a href="https://github.com/Qleebo/Flowdawtest">github.com/Qleebo/Flowdawtest</a></p>
+</main>
+
+<script>
+"use strict";
+/* FlowDAW Tier 0-7, JS mirror of src/dsp_contract.h + src/engine.h formulas. */
+const $=id=>document.getElementById(id);
+const logEl=$("log");
+function log(msg,cls){const t=new Date().toISOString().slice(11,19);const line=document.createElement("div");if(cls)line.className=cls;line.textContent="["+t+"] "+msg;logEl.appendChild(line);logEl.scrollTop=logEl.scrollHeight;}
+window.addEventListener("error",e=>log("ERROR: "+(e.message||"unknown"),"bad"));
+window.addEventListener("unhandledrejection",e=>log("ERROR: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason)),"bad"));
+
+function sanitize(x){if(!Number.isFinite(x))return 0;if(Math.abs(x)<1.18e-38&&x!==0)return 0;return Math.max(-8,Math.min(8,x));}
+function dbAmp(a){if(!Number.isFinite(a))return -240;return 20*Math.log10(Math.max(Math.abs(a),1e-12));}
+
+class DCBlocker{constructor(fc,sr){this.R=1-2*Math.PI*fc/sr;this.xp=0;this.yp=0;}
+ process(x){x=sanitize(x);let y=x-this.xp+this.R*this.yp;if(!Number.isFinite(y)){this.xp=0;this.yp=0;return 0;}this.xp=x;this.yp=Math.max(-8,Math.min(8,y));return sanitize(y);}}
+class RBJ{constructor(kind,fc,Q,sr){const w0=2*Math.PI*fc/sr,al=Math.sin(w0)/(2*Q),cw=Math.cos(w0),a0=1+al;
+  if(kind==="lowpass"){this.b0=(1-cw)/2/a0;this.b1=(1-cw)/a0;this.b2=(1-cw)/2/a0;}
+  else{this.b0=(1+cw)/2/a0;this.b1=-(1+cw)/a0;this.b2=(1+cw)/2/a0;}
+  this.a1=-2*cw/a0;this.a2=(1-al)/a0;this.stable=Math.abs(this.a2)<1&&Math.abs(this.a1)<1+this.a2;
+  this.x1=this.x2=this.y1=this.y2=0;}
+ process(x){if(!this.stable)return 0;x=sanitize(x);const y=this.b0*x+this.b1*this.x1+this.b2*this.x2-this.a1*this.y1-this.a2*this.y2;
+  if(!Number.isFinite(y)||Math.abs(y)>15.849){this.x1=this.x2=this.y1=this.y2=0;return 0;}
+  this.x2=this.x1;this.x1=x;this.y2=this.y1;this.y1=y;return sanitize(y);}}
+class LR4{constructor(fc,sr){this.lp1=new RBJ("lowpass",fc,0.7071,sr);this.lp2=new RBJ("lowpass",fc,0.7071,sr);
+  this.hp1=new RBJ("highpass",fc,0.7071,sr);this.hp2=new RBJ("highpass",fc,0.7071,sr);}
+ process(x){return this.lp2.process(this.lp1.process(x))+this.hp2.process(this.hp1.process(x));}}
+function adaaAnti(v){const a=Math.abs(v);return a+Math.log1p(Math.exp(-2*a))-0.6931471805599453;}
+class ADAA{constructor(drive){this.drive=drive;this.prev=0;this.primed=false;}
+ process(x){if(!Number.isFinite(x)){this.primed=false;return 0;}
+  let v=Math.max(-8,Math.min(8,x*this.drive));
+  if(!this.primed){this.prev=v;this.primed=true;return Math.tanh(v);}
+  const d=v-this.prev;
+  const y=Math.abs(d)<1e-7?Math.tanh((v+this.prev)/2):(adaaAnti(v)-adaaAnti(this.prev))/d;
+  this.prev=v;return Number.isFinite(y)?Math.max(-1,Math.min(1,y)):0;}}
+function compGainDb(x,T,R,W){if(W===0)return x<=T?x:T+(x-T)/R;
+  if(2*(x-T)<-W)return x;
+  if(2*Math.abs(x-T)<=W)return x+(1/R-1)*Math.pow(x-T+W/2,2)/(2*W);
+  return T+(x-T)/R;}
+class Compressor{constructor(sr){this.thr=-18;this.R=4;this.W=6;
+  this.aAtt=Math.exp(-1/(0.010*sr));this.aRel=Math.exp(-1/(0.100*sr));
+  this.env=-120;this.hpf=new RBJ("highpass",100,0.7071,sr);}
+ process(x){x=sanitize(x);const inst=dbAmp(this.hpf.process(x));
+  const a=inst>this.env?this.aAtt:this.aRel;
+  this.env=Math.max(-240,Math.min(24,this.env+(1-a)*(inst-this.env)));
+  const gr=compGainDb(this.env,this.thr,this.R,this.W)-this.env;
+  return sanitize(x*Math.pow(10,gr/20));}}
+class Smoother{constructor(tau,sr,init){this.a=Math.exp(-1/(tau*sr));this.y=init;}
+ process(t){this.y=this.y+(1-this.a)*(t-this.y);return this.y;}}
+class Loudness{constructor(){this.px1=this.px2=this.py1=this.py2=0;this.rx1=this.rx2=this.ry1=this.ry2=0;}
+ process(x){x=sanitize(x);
+  const yp=1.53512485958697*x-2.69169618940638*this.px1+1.19839281085285*this.px2+1.69065929318241*this.py1-0.73248077421585*this.py2;
+  const y=yp-2*this.rx1+this.rx2+1.99004745483398*this.ry1-0.99007225036621*this.ry2;
+  if(!Number.isFinite(yp)||!Number.isFinite(y)){this.px1=this.px2=this.py1=this.py2=this.rx1=this.rx2=this.ry1=this.ry2=0;return 0;}
+  this.px2=this.px1;this.px1=x;this.py2=this.py1;this.py1=yp;
+  this.rx2=this.rx1;this.rx1=yp;this.ry2=this.ry1;this.ry1=y;return sanitize(y);}}
+
+class Channel{constructor(sr,gainLin,drive){this.dc=new DCBlocker(20,sr);this.hp=new RBJ("highpass",30,0.7071,sr);
+  this.lr4=new LR4(120,sr);this.eq=new RBJ("lowpass",8000,0.7071,sr);
+  this.sat=new ADAA(drive);this.comp=new Compressor(sr);
+  this.gain=new Smoother(0.01,sr,gainLin);this.gainLin=gainLin;this.clipped=0;}
+ process(x){x=sanitize(x);x=this.dc.process(x);x=this.hp.process(x);x=this.lr4.process(x);
+  x=this.eq.process(x);x=this.sat.process(x);x=this.comp.process(x);
+  /* Tier 6: no-op, labelled. */
+  const y=x*this.gain.process(this.gainLin);
+  if(!Number.isFinite(y))return 0;
+  if(Math.abs(y)>1)this.clipped++;
+  if(Math.abs(y)>15.849)return 0;
+  return Math.max(-1,Math.min(1,y));}}
+
+/* Seeded TPDF dither, same LCG family as C++ SeededRNG. */
+function makeRng(seed){let s=BigInt(seed);
+  return()=>{s=(s*6364136223846793005n+1442695040888963407n)&((1n<<64n)-1n);
+    return Number((s>>11n)&((1n<<53n)-1n))/9007199254740992-0.5;};}
+
+function encodeWav16(channels,sr){
+  const nCh=channels.length,n=channels[0].length,bytes=44+n*nCh*2;
+  const buf=new ArrayBuffer(bytes),v=new DataView(buf);
+  const wstr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  wstr(0,"RIFF");v.setUint32(4,bytes-8,true);wstr(8,"WAVE");wstr(12,"fmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nCh,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*nCh*2,true);v.setUint16(32,nCh*2,true);
+  v.setUint16(34,16,true);wstr(36,"data");v.setUint32(40,n*nCh*2,true);
+  const rng=makeRng(12345);let o=44;
+  for(let i=0;i<n;i++)for(let c=0;c<nCh;c++){
+    let x=Math.max(-1,Math.min(1,channels[c][i]));
+    x+=(rng()+rng())/32768; /* TPDF, once, last */
+    v.setInt16(o,Math.max(-32768,Math.min(32767,Math.round(x*32767))),true);o+=2;}
+  return new Blob([buf],{type:"audio/wav"});}
+
+let actx=null,srcBuf=null,outChannels=null,outSr=48000,playing=null,cancelFlag=false;
+function ctx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();return actx;}
+function fmtDb(x){return (x<=-239?"-inf":x.toFixed(2))+" dBFS";}
+function stats(channels){let peak=0,sum=0,count=0;
+  for(const ch of channels)for(let i=0;i<ch.length;i++){const a=Math.abs(ch[i]);if(a>peak)peak=a;sum+=ch[i]*ch[i];count++;}
+  return{peak,rms:count?Math.sqrt(sum/count):0};}
+function showMeter(id,bar,peak){$(id).textContent=fmtDb(dbAmp(peak));
+  if(bar)$(bar).style.width=Math.min(100,Math.max(0,(dbAmp(peak)+60)/60*100))+"%";}
+
+function setSource(buf,name){srcBuf=buf;outChannels=null;
+  $("srcInfo").textContent=name+": "+buf.numberOfChannels+" ch, "+buf.sampleRate+" Hz, "+buf.duration.toFixed(2)+" s";
+  const chans=[];for(let c=0;c<buf.numberOfChannels;c++)chans.push(buf.getChannelData(c));
+  showMeter("mIn","bIn",stats(chans).peak);
+  $("mOut").textContent="—";$("mRms").textContent="—";$("mClip").textContent="—";$("bOut").style.width="0";
+  $("process").disabled=false;$("playIn").disabled=false;
+  $("playOut").disabled=true;$("download").disabled=true;
+  log("Loaded "+name+" ("+buf.numberOfChannels+" ch, "+buf.sampleRate+" Hz, "+buf.duration.toFixed(2)+" s)","ok");}
+
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const ab=await f.arrayBuffer();
+    const buf=await ctx().decodeAudioData(ab);
+    setSource(buf,f.name);
+  }catch(err){log("ERROR decoding "+f.name+": "+err.message,"bad");}
+  e.target.value="";});
+
+$("demo").addEventListener("click",()=>{
+  const sr=48000,n=sr*2,buf=ctx().createBuffer(2,n,sr);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);
+    for(let i=0;i<n;i++){const t=i/sr;
+      d[i]=0.5*Math.sin(2*Math.PI*997*t)+0.23*Math.sin(2*Math.PI*4013*t+(c?0.4:0));}}
+  setSource(buf,"demo tone 997+4013 Hz");});
+
+$("gain").addEventListener("input",e=>$("gainVal").textContent=Number(e.target.value).toFixed(2)+" dB");
+$("drive").addEventListener("input",e=>$("driveVal").textContent=Number(e.target.value).toFixed(2));
+
+$("cancel").addEventListener("click",()=>{cancelFlag=true;log("Cancel requested","warn");});
+
+$("process").addEventListener("click",async()=>{
+  if(!srcBuf)return;
+  cancelFlag=false;
+  const gainLin=Math.pow(10,Number($("gain").value)/20);
+  const drive=Number($("drive").value);
+  const sr=srcBuf.sampleRate,nCh=srcBuf.numberOfChannels,n=srcBuf.length;
+  const chans=[],engines=[];
+  for(let c=0;c<nCh;c++){chans.push(new Float32Array(n));engines.push(new Channel(sr,gainLin,drive));}
+  $("process").disabled=true;$("cancel").disabled=false;
+  const prog=$("prog");prog.hidden=false;prog.value=0;
+  const CHUNK=32768;let done=false;
+  try{
+    for(let start=0;start<n;start+=CHUNK){
+      if(cancelFlag){log("Processing cancelled at "+Math.round(start/n*100)+"%","warn");break;}
+      const end=Math.min(n,start+CHUNK);
+      for(let c=0;c<nCh;c++){const inp=srcBuf.getChannelData(c),out=chans[c],eng=engines[c];
+        for(let i=start;i<end;i++)out[i]=eng.process(inp[i]);}
+      prog.value=end/n;
+      await new Promise(r=>setTimeout(r,0)); /* yield: page stays responsive */
+      if(end===n)done=true;
+    }
+  }catch(err){log("ERROR processing: "+err.message,"bad");}
+  prog.hidden=true;$("process").disabled=false;$("cancel").disabled=true;
+  if(!done)return;
+  outChannels=chans;outSr=sr;
+  const st=stats(chans);
+  const clipped=engines.reduce((a,e)=>a+e.clipped,0);
+  showMeter("mOut","bOut",st.peak);
+  $("mRms").textContent=fmtDb(dbAmp(st.rms));
+  $("mClip").textContent=String(clipped);
+  $("playOut").disabled=false;$("download").disabled=false;
+  log("Processed: peak "+fmtDb(dbAmp(st.peak))+", RMS "+fmtDb(dbAmp(st.rms))+", clipped "+clipped,clipped?"warn":"ok");});
+
+function playBuffer(buf){stopPlay();const c=ctx();c.resume();
+  const s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);
+  s.onended=()=>{if(playing===s){playing=null;$("stop").disabled=true;}};
+  playing=s;$("stop").disabled=false;s.start();}
+function stopPlay(){if(playing){try{playing.onended=null;playing.stop();}catch(e){}playing=null;$("stop").disabled=true;}}
+$("stop").addEventListener("click",stopPlay);
+$("playIn").addEventListener("click",()=>{if(srcBuf)playBuffer(srcBuf);});
+$("playOut").addEventListener("click",()=>{
+  if(!outChannels)return;
+  const buf=ctx().createBuffer(outChannels.length,outChannels[0].length,outSr);
+  for(let c=0;c<outChannels.length;c++)buf.copyToChannel(outChannels[c],c);
+  playBuffer(buf);});
+
+$("download").addEventListener("click",()=>{
+  if(!outChannels)return;
+  const blob=encodeWav16(outChannels,outSr);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="flowdaw-processed.wav";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  log("Downloaded flowdaw-processed.wav ("+blob.size+" bytes, 16-bit TPDF)","ok");});
+
+$("verify").addEventListener("click",()=>{
+  const checks=[];const sr=48000;
+  /* DC removal */
+  {const dc=new DCBlocker(20,sr);let y=0;for(let i=0;i<sr;i++)y=dc.process(0.5);
+   checks.push(["DC blocker settles < 0.001",Math.abs(y)<0.001,Math.abs(y).toExponential(2)]);}
+  /* RBJ stability + finite */
+  {const f=new RBJ("lowpass",8000,0.7071,sr);let ok=f.stable;
+   for(let i=0;i<sr;i++){const y=f.process(Math.sin(2*Math.PI*997*i/sr));if(!Number.isFinite(y))ok=false;}
+   checks.push(["RBJ stable, finite output",ok,""]);}
+  /* ADAA bounded */
+  {const s=new ADAA(4);let ok=true;
+   for(let i=0;i<sr;i++){const y=s.process(Math.sin(2*Math.PI*11000*i/sr));
+     if(!Number.isFinite(y)||Math.abs(y)>1)ok=false;}
+   checks.push(["ADAA1 bounded |y|<=1 at 11 kHz drive 4",ok,""]);}
+  /* Loudness vector: 0 dBFS peak 997 Hz sine, one channel -> -3.01 LKFS.
+     LKFS = -0.691 + 10log10(mean square of K-weighted). */
+  {const loud=new Loudness();let sum=0,count=0;
+   for(let i=0;i<sr*2;i++){const y=loud.process(Math.sin(2*Math.PI*997*i/sr));
+     if(i>=sr){sum+=y*y;count++;}}
+   const lkfs=-0.691+10*Math.log10(sum/count);
+   checks.push(["997 Hz loudness -3.01 LKFS ±0.05",Math.abs(lkfs+3.01)<0.05,lkfs.toFixed(3)+" LKFS"]);}
+  /* Silence + determinism through full chain */
+  {const run=()=>{const e=new Channel(sr,0.971627,1.25);const out=new Float32Array(4800);
+     for(let i=0;i<4800;i++)out[i]=e.process(0.5*Math.sin(2*Math.PI*997*i/sr));return out;};
+   const a=run(),b=run();let same=true;
+   for(let i=0;i<a.length;i++)if(a[i]!==b[i])same=false;
+   checks.push(["Determinism: identical repeat",same,""]);
+   const e=new Channel(sr,0.971627,1.25);let silent=true;
+   for(let i=0;i<4800;i++)if(e.process(0)!==0)silent=false;
+   checks.push(["Silence in = silence out",silent,""]);}
+  let pass=0;
+  for(const[name,ok,detail]of checks){if(ok)pass++;
+    log((ok?"PASS ":"FAIL ")+name+(detail?" ("+detail+")":""),ok?"ok":"bad");}
+  const el=$("verifyResult");
+  el.textContent=pass+"/"+checks.length+" PASS";
+  el.className=pass===checks.length?"ok":"bad";});
+
+log("FlowDAW web test ready. Upload a WAV or generate the demo tone.");
+</script>
+</body>
+</html>
