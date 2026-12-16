@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.20)
+project(FlowDAW_EXE_v2 CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# No fast-math, no JUCE. /fp:precise MSVC, -fno-fast-math MinGW. Contract 7 determinism.
+add_executable(FlowDAW src/main.cpp)
+target_include_directories(FlowDAW PRIVATE src)
+if(MSVC)
+  target_compile_options(FlowDAW PRIVATE /W4 /O2 /fp:precise)
+else()
+  target_compile_options(FlowDAW PRIVATE -O3 -Wall -Wextra -fno-fast-math)
+endif()

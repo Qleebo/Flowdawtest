@@ -1,0 +1,71 @@
+=== 3.1 Levels ===
+dB 0.5 amp: PASS Measured=-6.020599913279624 Expected=-6.0206 Tol=0.0005
+dB guard log10: PASS Measured=-240.0 Expected=-240.0 Tol=None
+=== 3.2 Precision ===
+Quant 16bit: PASS Measured=98.08 Expected=98.08 Tol=None
+Quant 24bit: PASS Measured=146.23999999999998 Expected=146.24 Tol=None
+=== 3.3 RBJ Biquad ===
+RBJ LP at fc -3.01dB: PASS Measured=-3.0103832551202396 Expected=-3.01 Tol=0.01
+RBJ stability: PASS Measured=a1=-1.8153 a2=0.8310 Expected=|a2|<1, |a1|<1+a2 Tol=None
+RBJ subnormal input flush: PASS Measured=0.0 Expected=0.0 Tol=None
+RBJ time-domain -3.01dB: PASS Measured=-3.010383255120241 Expected=-3.01 Tol=None
+=== 3.4 DC blocker ===
+DC blocker tail: PASS Measured=-1.8126142181391684e-30 Expected=0.0 Tol=None
+DC blocker non-finite reset: PASS Measured=(0.0, 0.0) Expected=(0.0, 0.0) Tol=None
+DC R=0.99738201 Expected R=1-2*pi*20/48000=0.99738201
+=== 3.5 Smoothing ===
+Smoothing monotonic, no step: PASS Measured=0.6321205588285566 Expected=>0.6 after 10ms Tol=None
+=== 3.6 Pan ===
+Pan centre -3.01dB: PASS Measured=-3.0103,-3.0103 Expected=-3.01,-3.01 Tol=None
+=== 3.7 Summing ===
+Sum uncorr N=2: PASS Measured=3.010299956639812 Expected=3.0103 Tol=None
+Sum corr N=2: PASS Measured=6.020599913279624 Expected=6.0206 Tol=None
+=== 3.8 Mid/Side ===
+MS roundtrip null <=-140dBFS: PASS Measured=-325.1123953170997 Expected=<=-140 Tol=None
+=== 3.9 LR4 ===
+LR4 LP+HP flat at fc: PASS Measured=-0.0001665969601392803 Expected=0 dB +-0.5 Tol=None
+=== 3.10 Comb ===
+Comb notch 1ms: PASS Measured=500.0 Expected=500 Tol=None
+Parallel paths null: PASS Measured=0.0 Expected=0.0 Tol=None
+=== 3.11 Compressor ===
+Comp knee below: PASS Measured=-30 Expected=-30 Tol=None
+Comp knee centre: PASS Measured=-18.5625 Expected=-18.5625 Tol=None
+Comp above: PASS Measured=-13.5 Expected=-13.5 Tol=None
+Compressor lookahead latency=0 samples (reported)
+=== 3.12 Saturation ADAA ===
+ADAA bounded: PASS Measured=1.0000,0.000000 Expected=[-1,1], 0 Tol=None
+ADAA1 stateful equivalence: PASS Measured=0.0 Expected=<2e-12 Tol=2e-12
+ADAA NaN guard stateful: PASS Measured=zero Expected=zero Tol=None
+Loudness gating excludes quiet: PASS Measured=-3.7160893151992465 Expected=-3.0102035535532403 Tol=None
+ADAA non-finite guard: PASS Measured=zero Expected=zero Tol=None
+ADAA alias: UNVERIFIED in this Python sim for full AES17 two-tone - needs scipy FFT cross-check, see Known limits
+=== 3.13 Loudness ===
+Loudness 997Hz 0dBFS peak 1ch -3.01 LKFS: PASS Measured=-3.010251969611703 Expected=-3.01 Tol=0.05
+=== 3.14 True peak ===
+True peak <= sample peak +0.1dB: PASS Measured=-2.73352153271257 Expected=~-2.73 dBTP Tol=None
+=== 3.15 Dither ===
+Dither TPDF mean ~0: PASS Measured=-2.483174351916234e-07 Expected=0.0 Tol=None
+Dither TPDF var LSB^2/6: PASS Measured=1.5814011551761877e-10 Expected=1.5522042910257974e-10 Tol=15%
+Dither seeded deterministic: PASS Measured=equal Expected=equal Tol=None
+=== 3.16 SRC ===
+SRC taps sum ~1.0: PASS Measured=1.0 Expected=1.0 Tol=None
+SRC best shift=64 total delay expected=63 samples
+SRC swept 997Hz corr >0.99: PASS Measured=0.9994336828042714 Expected=>0.99 Tol=None
+SRC stopband 100dB: UNVERIFIED - needs full FFT stopband measurement with scipy, see Known limits
+=== 3.17 FFT/Hann ===
+Hann periodic sum: PASS Measured=512.0 Expected=512 Tol=None
+Bark 1000Hz: PASS Measured=8.527432432432432 Expected=8.527432432432432 Tol=None
+=== 3.18 Denormals ===
+FTZ 1e-40: PASS Measured=0.0 Expected=0.0 Tol=None
+FTZ 1e-30 preserved: PASS Measured=1e-30 Expected=1e-30 Tol=None
+Sanitize NaN: PASS Measured=0.0 Expected=0.0 Tol=None
+Sanitize Inf: PASS Measured=0.0 Expected=0.0 Tol=None
+=== 5 Guards / 8d Null ===
+Bypass bit exact: PASS Measured=0.0 Expected=0.0 Tol=None
+Dry/wet 0% null: PASS Measured=-inf dBFS (exact) Expected=<=-120 Tol=None
+=== 8i Mutation ===
+Mutation a1 sign must FAIL -3.01 test: PASS Measured=-47.33882470651252 Expected=far from -3.01 Tol=None
+=== 7 Determinism ===
+Offline render bit-identical: PASS Measured=identical Expected=identical Tol=None
+=== TOTAL FAILs=0 ===
+Note: G12 RT alloc, G13 loopback, WASAPI/ASIO, MMCSS, minidump, worst-case C++ timing are NOT proven in this container - see final answer UNVERIFIED list.
